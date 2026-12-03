@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalCount</title>
+<style>
+body{font-family:Arial;background:linear-gradient(135deg,#667eea,#764ba2);margin:0;padding:0;color:white;padding-bottom:90px}
+.container{max-width:500px;margin:auto;padding:20px}
+h1{text-align:center;margin:5px 0}
+h2{margin-top:20px}
+input{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none;box-sizing:border-box;font-size:16px}
+button{width:100%;padding:15px;background:#00e676;border:none;border-radius:10px;font-size:18px;font-weight:bold;cursor:pointer;margin:5px 0}
+.goalBtn{background:white;color:black}
+.item{background:white;color:black;padding:12px;margin:10px 0;border-radius:10px;display:flex;justify-content:space-between;align-items:center}
+.remove{background:red;color:white;border:none;border-radius:50%;width:36px;height:36px;font-size:18px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0}
+.total{text-align:center;font-size:26px;margin:15px 0;font-weight:bold}
+.meal{background:white;color:black;padding:12px;margin:10px 0;border-radius:10px}
+.meal input{margin:4px 0;padding:8px}
+.hidden{display:none}
+.done{background:#c8e6c9}
+.checkItem{background:white;color:black;padding:12px;margin:8px 0;border-radius:10px;display:flex;align-items:center;gap:10px}
+.checkItem input{width:20px;height:20px}
+.levelBtn{background:white;color:black;text-align:left;padding:15px}
+.levelBtn small{display:block;color:#555;margin-top:5px;font-weight:normal}
+.bottomBar{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:12px 0 18px 0;box-shadow:0 -4px 15px rgba(0,0,0,0.3);z-index:999}
+.bottomBar button{background:none;color:#888;font-size:14px;font-weight:bold;padding:8px 10px;width:auto;margin:0;line-height:1.3;border-radius:12px}
+.bottomBar button span{display:block;font-size:22px;margin-bottom:3px}
+.bottomBar button.active{background:#667eea;color:white;padding:8px 14px}
+.proBtn{background:#ffd700;color:black}
+.payBtn{background:#ffd700;color:black;font-size:20px}
+.freeTab{background:white;color:black;width:48%;display:inline-block}
+.freeTab.active{background:#667eea;color:white}
+body.free-mode .bottomBar, body.home-mode .bottomBar{display:none !important}
+body.free-mode, body.home-mode{padding-bottom:20px}
+.countdown{background:white;color:black;padding:15px;border-radius:10px;margin:15px 0;text-align:center;font-size:20px;font-weight:bold}
+</style>
+</head>
+<body class="home-mode">
+<div class="container">
+<div id="homeScreen">
+<h1>CalCount</h1>
+<p style="text-align:center">Pick your version:</p>
+<button class="goalBtn" onclick="chooseFree()">Free<small style="display:block;color:#555;margin-top:5px;font-weight:normal">1 Calorie Check every 12h + 2 Day Workout</small></button>
+<button class="proBtn" onclick="choosePro()">PRO - £6.99 / month<small style="display:block;color:#555;margin-top:5px;font-weight:normal">Unlimited Calorie Check + Food Plan + 5 Day Workout + Custom</small></button>
+</div>
+<div id="paywall" class="hidden">
+<h1>CalCount PRO</h1>
+<p style="text-align:center;font-size:18px">Unlock everything for <b>£6.99 / month</b></p>
+<div style="background:white;color:black;padding:15px;border-radius:10px;margin:15px 0">
+<b>PRO includes:</b><br>
+- Unlimited Calorie Check<br>
+- Food Plan with auto calories<br>
+- 5 Day Workout Plan<br>
+- Custom equipment + levels<br>
+- Edit everything
+</div>
+<button class="payBtn" onclick="payNow()">Pay £6.99 / month</button>
+<input id="proCode" placeholder="Already paid? Enter code">
+<button onclick="checkCode()">Unlock PRO</button>
+<button onclick="backToHome()">Back</button>
+</div>
+
+<div id="freeApp" class="hidden">
+<div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:15px">
+<button id="freeTabCal" class="freeTab active" onclick="showFree('calorie')">🔥 Calorie Check</button>
+<button id="freeTabWork" class="freeTab" onclick="showFree('workout')">💪 Workout Plan</button>
+</div>
+<div id="freeCalorie">
+<h1>Calorie Check</h1>
+<div class="total" id="totalFree">0 kcal</div>
+<p style="text-align:center;font-size:14px">Free = 1 Calorie Check every 12 hours</p>
+<div id="freeForm">
+<input id="foodFree" placeholder="Food e.g. Chicken, Rice, Pizza">
+<input id="gramsFree" type="number" placeholder="Grams e.g. 200">
+<button onclick="addFoodFree()">Add Food</button>
+</div>
+<div id="listFree"></div>
+<div id="freeLocked" class="hidden">
+<div class="countdown" id="countdownText">Next check in 12:00:00</div>
+<div style="background:white;color:black;padding:15px;border-radius:10px;margin:15px 0;text-align:center">
+<b>You used your 1 free check!</b><br>Wait for countdown or upgrade to PRO for unlimited checks + Food Plan + 5 Day Workout
+</div>
+<button class="proBtn" onclick="showPaywall()">Upgrade to PRO - £6.99</button>
+</div>
+</div>
+<div id="freeWorkout" class="hidden">
+<h1>Workout Plan</h1>
+<h2>Free Workout Plan - 2 Days Only</h2>
+<p style="font-size:14px">Tick it when you've done it. Upgrade to PRO for 5 days + custom.</p>
+<div id="fitnessPlanFree"></div>
+<div class="total" id="fitnessTotalFree">0 / 2 done</div>
+<button class="proBtn" onclick="showPaywall()">Upgrade to PRO - £6.99</button>
+</div>
+<button onclick="backToHome()">Back to Home</button>
+</div>
+
+<div id="startScreen" class="hidden">
+<h1>CalCount PRO</h1>
+<p style="text-align:center">What is your goal with your Food Plan?</p>
+<button class="goalBtn" onclick="chooseGoal('lose')">Lose Weight</button>
+<button class="goalBtn" onclick="chooseGoal('muscle')">Build Muscle</button>
+<button class="goalBtn" onclick="chooseGoal('healthy')">Stay Healthy</button>
+<button onclick="backToHome()">Back to Home</button>
+</div>
+<div id="fitnessQuestions" class="hidden">
+<h1>CalCount PRO</h1>
+<p style="text-align:center">What is your goal with your Fitness Plan?</p>
+<button class="goalBtn" onclick="setFitnessGoal('fat')">Lose Fat</button>
+<button class="goalBtn" onclick="setFitnessGoal('muscle')">Build Muscle</button>
+<button class="goalBtn" onclick="setFitnessGoal('strength')">Get Stronger</button>
+<button class="goalBtn" onclick="setFitnessGoal('active')">Just Stay Active</button>
+</div>
+<div id="equipmentQuestions" class="hidden">
+<h1>CalCount PRO</h1>
+<p style="text-align:center">What equipment do you have for your Fitness Plan?</p>
+<button class="goalBtn" onclick="setEquipment('gym')">Full Gym</button>
+<button class="goalBtn" onclick="showCustom()">Custom - I have some at home</button>
+<button class="goalBtn" onclick="setEquipment('none')">No Equipment</button>
+</div>
+<div id="customEquipment" class="hidden">
+<h1>CalCount PRO</h1>
+<p style="text-align:center">Tick everything you have at home:</p>
+<div class="checkItem"><input type="checkbox" class="equip" value="Dumbbells"> Dumbbells</div>
+<div class="checkItem"><input type="checkbox" class="equip" value="Barbell"> Barbell</div>
+<div class="checkItem"><input type="checkbox" class="equip" value="Bench"> Bench</div>
+<div class="checkItem"><input type="checkbox" class="equip" value="Resistance Bands"> Resistance Bands</div>
+<div class="checkItem"><input type="checkbox" class="equip" value="Kettlebell"> Kettlebell</div>
+<div class="checkItem"><input type="checkbox" class="equip" value="Pull Up Bar"> Pull Up Bar</div>
+<div class="checkItem"><input type="checkbox" class="equip" value="Treadmill"> Treadmill</div>
+<div class="checkItem"><input type="checkbox" class="equip" value="Exercise Bike"> Exercise Bike</div>
+<div class="checkItem"><input type="checkbox" class="equip" value="Yoga Mat"> Yoga Mat</div>
+<input id="customEquip" placeholder="Add your own e.g. TRX, Medicine Ball">
+<button onclick="addCustomEquip()">Add My Own</button>
+<div id="customList"></div>
+<button onclick="buildCustomPlan()">Build My Custom Plan</button>
+</div>
+<div id="levelQuestions" class="hidden">
+<h1>CalCount PRO</h1>
+<p style="text-align:center">What level are you at?</p>
+<button class="levelBtn" onclick="setLevel('beginner')">Beginner<small>Just starting out, learning the basics</small></button>
+<button class="levelBtn" onclick="setLevel('intermediate')">Intermediate<small>Been training a few months, know the basics</small></button>
+<button class="levelBtn" onclick="setLevel('good')">Good<small>Training regularly, comfortable with most exercises</small></button>
+<button class="levelBtn" onclick="setLevel('pro')">Pro<small>Training hard for a long time, strong and confident</small></button>
+<button class="levelBtn" onclick="setLevel('allstar')">All Star<small>Beast mode, advanced exercises, pushing limits</small></button>
+</div>
+<div id="mainApp" class="hidden">
+<div id="calorieSection">
+<h1>Calorie Check</h1>
+<div class="total" id="total">0 kcal</div>
+<input id="food" placeholder="Food e.g. Chicken, Rice, Pizza">
+<input id="grams" type="number" placeholder="Grams e.g. 200">
+<button onclick="addFood()">Add Food</button>
+<div id="list"></div>
+</div>
+<div id="foodSection" class="hidden">
+<h1>Food Plan</h1>
+<h2>Your Food Plan - <span id="goalName"></span></h2>
+<p style="font-size:14px">Change any meal, calories update automatically.</p>
+<div id="foodPlan"></div>
+<div class="total" id="planTotal">0 kcal total</div>
+</div>
+<div id="workoutSection" class="hidden">
+<h1>Workout Plan</h1>
+<h2>Your Fitness Plan - <span id="fitnessName"></span></h2>
+<p style="font-size:14px">Tick it when you've done it. Edit it if you want.</p>
+<div id="fitnessPlan"></div>
+<div class="total" id="fitnessTotal">0 / 0 done</div>
+</div>
+<button onclick="backToStart()">Change Goal</button>
+</div>
+</div>
+
+<div id="bottomBar" class="bottomBar hidden">
+<button id="btnCalorie" class="active" onclick="showSection('calorie')"><span>🔥</span>Calorie Check</button>
+<button id="btnFood" onclick="showSection('food')"><span>🍔</span>Food Plan</button>
+<button id="btnWorkout" onclick="showSection('workout')"><span>💪</span>Workout Plan</button>
+</div>
+
+<script>
+let items=[];
+let itemsFree=[];
+let caloriesData={"chicken":165,"rice":130,"pizza":266,"burger":295,"pasta":131,"bread":265,"egg":155,"milk":42,"banana":89,"apple":52,"chocolate":546,"coke":42,"fries":312,"cheese":402,"yogurt":59,"oats":389,"salmon":208,"beef":250,"tuna":132,"avocado":160,"peanut butter":588,"nutella":541,"crisps":536,"ice cream":207,"cake":350,"donut":452,"kebab":300,"curry":250,"lasagne":135,"sandwich":250,"soup":60,"salad":20,"potato":77,"carrot":41,"broccoli":34,"cheese pizza":266,"pepperoni pizza":298,"mcdonalds":250,"kfc":300,"subway":200,"starbucks":300,"protein shake":120,"whey":400,"creatine":0,"toast":265,"steak":250};
+let plans={
+lose:[{meal:"Breakfast",food:"oats",grams:80},{meal:"Lunch",food:"chicken",grams:150},{meal:"Dinner",food:"salmon",grams:120},{meal:"Snack",food:"yogurt",grams:150}],
+muscle:[{meal:"Breakfast",food:"oats",grams:120},{meal:"Lunch",food:"chicken",grams:250},{meal:"Dinner",food:"beef",grams:200},{meal:"Snack",food:"protein shake",grams:100}],
+healthy:[{meal:"Breakfast",food:"egg",grams:150},{meal:"Lunch",food:"chicken",grams:180},{meal:"Dinner",food:"salmon",grams:150},{meal:"Snack",food:"banana",grams:100}]
+};
+let currentPlan=[];
+let currentFitness=[];
+let currentFitnessFree=[{day:"Mon",workout:"Full Body Light - Squats, Press, Rows",done:false},{day:"Tue",workout:"Walk 20 mins + Sit Ups",done:false}];
+let chosenGoal='';
+let chosenFitnessGoal='';
+let chosenEquipment='';
+let chosenLevel='';
+let customEquipList=[];
+let isPro=false;
+let countdownInterval=null;
+let freeUsedTime = parseInt(localStorage.getItem('calcount_free_time')||'0');
+function isFreeLocked(){
+if(!freeUsedTime) return false;
+let diff = Date.now() - freeUsedTime;
+return diff < 12*60*60*1000;
+}
+function getRemaining(){
+if(!freeUsedTime) return 0;
+let diff = 12*60*60*1000 - (Date.now() - freeUsedTime);
+return diff>0?diff:0;
+}
+function formatTime(ms){
+let s=Math.floor(ms/1000);
+let h=Math.floor(s/3600);
+let m=Math.floor((s%3600)/60);
+let sec=s%60;
+return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+function startCountdown(){
+if(countdownInterval) clearInterval(countdownInterval);
+countdownInterval=setInterval(()=>{
+let rem=getRemaining();
+if(rem<=0){
+clearInterval(countdownInterval);
+freeUsedTime=0;
+localStorage.removeItem('calcount_free_time');
+document.getElementById('freeForm').classList.remove('hidden');
+document.getElementById('freeLocked').classList.add('hidden');
+itemsFree=[];
+document.getElementById('listFree').innerHTML='';
+document.getElementById('totalFree').innerText='0 kcal';
+}else{
+document.getElementById('countdownText').innerText='Next check in '+formatTime(rem);
+}
+},1000);
+let rem=getRemaining();
+if(rem>0) document.getElementById('countdownText').innerText='Next check in '+formatTime(rem);
+}
+
+function chooseFree(){
+document.body.classList.remove('home-mode');
+document.body.classList.add('free-mode');
+document.getElementById('homeScreen').classList.add('hidden');
+document.getElementById('freeApp').classList.remove('hidden');
+document.getElementById('bottomBar').classList.add('hidden');
+if(isFreeLocked()){
+document.getElementById('freeForm').classList.add('hidden');
+document.getElementById('freeLocked').classList.remove('hidden');
+startCountdown();
+}else{
+document.getElementById('freeForm').classList.remove('hidden');
+document.getElementById('freeLocked').classList.add('hidden');
+}
+showFree('calorie');
+}
+function showFree(section){
+document.getElementById('freeCalorie').classList.add('hidden');
+document.getElementById('freeWorkout').classList.add('hidden');
+document.getElementById('freeTabCal').classList.remove('active');
+document.getElementById('freeTabWork').classList.remove('active');
+if(section==='calorie'){
+document.getElementById('freeCalorie').classList.remove('hidden');
+document.getElementById('freeTabCal').classList.add('active');
+}else{
+document.getElementById('freeWorkout').classList.remove('hidden');
+document.getElementById('freeTabWork').classList.add('active');
+renderFitnessFree();
+}
+}
+function renderFitnessFree(){
+let div=document.getElementById('fitnessPlanFree');
+let doneCount=0;
+div.innerHTML='';
+currentFitnessFree.forEach((f,i)=>{
+if(f.done) doneCount++;
+div.innerHTML+=`<div class="meal ${f.done?'done':''}"><input type="checkbox" ${f.done?'checked':''} onclick="toggleDoneFree(${i})" style="width:20px;height:20px;vertical-align:middle"> <b>${f.day}:</b> <input id="workFree${i}" value="${f.workout}"> <button onclick="updateWorkoutFree(${i})" style="width:auto;padding:8px 12px;font-size:14px">Save</button></div>`;
+});
+document.getElementById('fitnessTotalFree').innerText=doneCount+' / 2 done';
+}
+function toggleDoneFree(i){currentFitnessFree[i].done=!currentFitnessFree[i].done;renderFitnessFree()}
+function updateWorkoutFree(i){currentFitnessFree[i].workout=document.getElementById('workFree'+i).value;renderFitnessFree()}
+function addFoodFree(){
+if(isFreeLocked()){alert('Wait for countdown or upgrade to PRO.');return}
+let food=document.getElementById('foodFree').value.toLowerCase().trim();
+let grams=parseFloat(document.getElementById('gramsFree').value);
+if(!food||!grams){alert('Enter food and grams');return}
+let per100=caloriesData[food]||100;
+let kcal=Math.round(per100*grams/100);
+itemsFree.push({food,grams,kcal});
+freeUsedTime=Date.now();
+localStorage.setItem('calcount_free_time',freeUsedTime.toString());
+document.getElementById('foodFree').value='';
+document.getElementById('gramsFree').value='';
+renderFree();
+document.getElementById('freeForm').classList.add('hidden');
+document.getElementById('freeLocked').classList.remove('hidden');
+startCountdown();
+}
+function removeItemFree(i){itemsFree.splice(i,1);renderFree();document.getElementById('freeForm').classList.add('hidden');document.getElementById('freeLocked').classList.remove('hidden');startCountdown();}
+function renderFree(){
+let list=document.getElementById('listFree');
+let total=0;
+list.innerHTML='';
+itemsFree.forEach((item,i)=>{
+total+=item.kcal;
+list.innerHTML+=`<div class="item"><span><b>${item.food}</b> - ${item.grams}g = ${item.kcal} kcal</span><button class="remove" onclick="removeItemFree(${i})">X</button></div>`;
+});
+document.getElementById('totalFree').innerText=total+' kcal';
+}
+
+function choosePro(){
+if(isPro){
+document.body.classList.remove('home-mode','free-mode');
+document.getElementById('homeScreen').classList.add('hidden');
+document.getElementById('startScreen').classList.remove('hidden');
+}else{
+showPaywall();
+}
+}
+function showPaywall(){
+document.body.classList.remove('free-mode');
+document.body.classList.add('home-mode');
+document.getElementById('homeScreen').classList.add('hidden');
+document.getElementById('freeApp').classList.add('hidden');
+document.getElementById('bottomBar').classList.add('hidden');
+document.getElementById('paywall').classList.remove('hidden');
+}
+function payNow(){
+alert('This is a demo - in real app this would take £6.99');
+isPro=true;
+document.body.classList.remove('home-mode','free-mode');
+document.getElementById('paywall').classList.add('hidden');
+document.getElementById('startScreen').classList.remove('hidden');
+}
+function checkCode(){
+let code=document.getElementById('proCode').value.trim().toLowerCase();
+if(code==='pro123'){
+isPro=true;
+document.body.classList.remove('home-mode','free-mode');
+document.getElementById('paywall').classList.add('hidden');
+document.getElementById('startScreen').classList.remove('hidden');
+}else{
+alert('Wrong code');
+}
+}
+function backToHome(){
+document.body.classList.remove('free-mode');
+document.body.classList.add('home-mode');
+document.getElementById('homeScreen').classList.remove('hidden');
+document.getElementById('freeApp').classList.add('hidden');
+document.getElementById('startScreen').classList.add('hidden');
+document.getElementById('mainApp').classList.add('hidden');
+document.getElementById('bottomBar').classList.add('hidden');
+document.getElementById('paywall').classList.add('hidden');
+}
+function chooseGoal(goal){
+chosenGoal=goal;
+document.getElementById('startScreen').classList.add('hidden');
+document.getElementById('fitnessQuestions').classList.remove('hidden');
+}
+function setFitnessGoal(g){
+chosenFitnessGoal=g;
+document.getElementById('fitnessQuestions').classList.add('hidden');
+document.getElementById('equipmentQuestions').classList.remove('hidden');
+}
+function showCustom(){
+document.getElementById('equipmentQuestions').classList.add('hidden');
+document.getElementById('customEquipment').classList.remove('hidden');
+}
+function addCustomEquip(){
+let val=document.getElementById('customEquip').value.trim();
+if(!val) return;
+customEquipList.push(val);
+document.getElementById('customList').innerHTML+=`<div class="checkItem"><input type="checkbox" class="equip" value="${val}" checked> ${val}</div>`;
+document.getElementById('customEquip').value='';
+}
+function buildCustomPlan(){
+let selected=[];
+document.querySelectorAll('.equip:checked').forEach(c=>selected.push(c.value));
+if(selected.length===0){alert('Tick at least one piece of equipment');return}
+chosenEquipment=selected.join(', ');
+document.getElementById('customEquipment').classList.add('hidden');
+document.getElementById('levelQuestions').classList.remove('hidden');
+}
+function setEquipment(eq){
+chosenEquipment=eq;
+document.getElementById('equipmentQuestions').classList.add('hidden');
+document.getElementById('levelQuestions').classList.remove('hidden');
+}
+function setLevel(level){
+chosenLevel=level;
+document.body.classList.remove('home-mode','free-mode');
+document.getElementById('levelQuestions').classList.add('hidden');
+document.getElementById('mainApp').classList.remove('hidden');
+document.getElementById('bottomBar').classList.remove('hidden');
+let names={lose:"Lose Weight",muscle:"Build Muscle",healthy:"Stay Healthy"};
+document.getElementById('goalName').innerText=names[chosenGoal];
+let fNames={fat:"Lose Fat",muscle:"Build Muscle",strength:"Get Stronger",active:"Stay Active"};
+let eNames={gym:"Full Gym",none:"No Equipment"};
+let eqText=chosenEquipment==='gym'||chosenEquipment==='none'?eNames[chosenEquipment]:'Custom: '+chosenEquipment;
+let lNames={beginner:"Beginner",intermediate:"Intermediate",good:"Good",pro:"Pro",allstar:"All Star"};
+document.getElementById('fitnessName').innerText=fNames[chosenFitnessGoal]+' - '+eqText+' - '+lNames[level];
+currentPlan=JSON.parse(JSON.stringify(plans[chosenGoal]));
+currentFitness=buildFitness(chosenFitnessGoal,chosenEquipment,level);
+renderPlan();
+renderFitness();
+showSection('calorie');
+}
+function showSection(section){
+document.getElementById('calorieSection').classList.add('hidden');
+document.getElementById('foodSection').classList.add('hidden');
+document.getElementById('workoutSection').classList.add('hidden');
+document.getElementById('btnCalorie').classList.remove('active');
+document.getElementById('btnFood').classList.remove('active');
+document.getElementById('btnWorkout').classList.remove('active');
+if(section==='calorie'){
+document.getElementById('calorieSection').classList.remove('hidden');
+document.getElementById('btnCalorie').classList.add('active');
+}else if(section==='food'){
+document.getElementById('foodSection').classList.remove('hidden');
+document.getElementById('btnFood').classList.add('active');
+}else{
+document.getElementById('workoutSection').classList.remove('hidden');
+document.getElementById('btnWorkout').classList.add('active');
+}
+}
+function buildFitness(goal,equip,level){
+let eqText=equip==='gym'?'Full Gym':equip==='none'?'No Equipment':equip;
+let workouts={
+beginner:{
+fat:[{day:"Mon",workout:"Walk 20 mins + Sit Ups - Easy",done:false},{day:"Tue",workout:"Full Body Light - Squats, Press, Rows",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"Walk 20 mins + Legs Light",done:false},{day:"Fri",workout:"Full Body Light - Circuit",done:false}],
+muscle:[{day:"Mon",workout:"Chest + Triceps Light - Push Ups, Press",done:false},{day:"Tue",workout:"Back + Biceps Light - Rows, Curls",done:false},{day:"Wed",workout:"Legs Light - Squats, Lunges",done:false},{day:"Thu",workout:"Shoulders Light - Shoulder Press",done:false},{day:"Fri",workout:"Arms Light - Curls, Extensions",done:false}],
+strength:[{day:"Mon",workout:"Press Light - 3x10",done:false},{day:"Tue",workout:"Deadlift Light - 3x10",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"Squat Light - 3x10",done:false},{day:"Fri",workout:"Shoulder Press Light - 3x10",done:false}],
+active:[{day:"Mon",workout:"Walk + Stretch - 20 mins",done:false},{day:"Tue",workout:"Light Full Body - Squats, Press",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"Walk 20 mins",done:false},{day:"Fri",workout:"Light Full Body - Circuit",done:false}]
+},
+intermediate:{
+fat:[{day:"Mon",workout:"Cardio 25 mins + Abs",done:false},{day:"Tue",workout:"Full Body - Bench, Squats, Rows",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"Cycling 25 mins + Legs",done:false},{day:"Fri",workout:"Full Body - Chest, Back, Legs",done:false}],
+muscle:[{day:"Mon",workout:"Chest + Triceps - Bench Press, Dips",done:false},{day:"Tue",workout:"Back + Biceps - Rows, Pull Downs, Curls",done:false},{day:"Wed",workout:"Legs - Squats, Leg Press, Lunges",done:false},{day:"Thu",workout:"Shoulders + Abs - Shoulder Press, Raises",done:false},{day:"Fri",workout:"Arms + Chest - Curls, Bench, Dips",done:false}],
+strength:[{day:"Mon",workout:"Bench Press - 4x8",done:false},{day:"Tue",workout:"Deadlift - 4x8",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"Squat - 4x8",done:false},{day:"Fri",workout:"Overhead Press - 4x8",done:false}],
+active:[{day:"Mon",workout:"Walk + Stretch - 30 mins",done:false},{day:"Tue",workout:"Full Body Light - Weights",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"Cardio Light - 25 mins",done:false},{day:"Fri",workout:"Full Body Light - Circuit",done:false}]
+},
+good:{
+fat:[{day:"Mon",workout:"Cardio 30 mins + Abs Hard",done:false},{day:"Tue",workout:"Full Body Hard - Bench, Squats, Rows",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"Cycling 30 mins + Legs Hard",done:false},{day:"Fri",workout:"Full Body Hard - Circuit",done:false}],
+muscle:[{day:"Mon",workout:"Chest + Triceps Hard - Bench, Dips, Push Ups",done:false},{day:"Tue",workout:"Back + Biceps Hard - Rows, Pull Downs, Curls",done:false},{day:"Wed",workout:"Legs Hard - Squats, Leg Press, Lunges",done:false},{day:"Thu",workout:"Shoulders + Abs Hard - Press, Raises",done:false},{day:"Fri",workout:"Arms + Chest Hard - Curls, Bench, Dips",done:false}],
+strength:[{day:"Mon",workout:"Bench Press Heavy - 5x5",done:false},{day:"Tue",workout:"Deadlift Heavy - 5x5",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"Squat Heavy - 5x5",done:false},{day:"Fri",workout:"Overhead Press Heavy - 5x5",done:false}],
+active:[{day:"Mon",workout:"Walk + Stretch - 30 mins",done:false},{day:"Tue",workout:"Full Body - Weights",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"Cardio - 30 mins",done:false},{day:"Fri",workout:"Full Body - Circuit",done:false}]
+},
+pro:{
+fat:[{day:"Mon",workout:"HIIT 30 mins + Abs Hard",done:false},{day:"Tue",workout:"Full Body Pro - Heavy Weights",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"HIIT Legs + Cardio 30 mins",done:false},{day:"Fri",workout:"Full Body Pro - Heavy Circuit",done:false}],
+muscle:[{day:"Mon",workout:"Chest + Triceps Pro - Heavy Bench, Dips",done:false},{day:"Tue",workout:"Back + Biceps Pro - Heavy Rows, Pull Ups",done:false},{day:"Wed",workout:"Legs Pro - Heavy Squats, Deadlifts",done:false},{day:"Thu",workout:"Shoulders + Abs Pro - Heavy Press",done:false},{day:"Fri",workout:"Arms + Chest Pro - Heavy Curls, Bench",done:false}],
+strength:[{day:"Mon",workout:"Bench Press Max - 5x3",done:false},{day:"Tue",workout:"Deadlift Max - 5x3",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"Squat Max - 5x3",done:false},{day:"Fri",workout:"Overhead Press Max - 5x3",done:false}],
+active:[{day:"Mon",workout:"Run + Stretch - 40 mins",done:false},{day:"Tue",workout:"Full Body Pro - Weights",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"Cardio Pro - 40 mins",done:false},{day:"Fri",workout:"Full Body Pro - Circuit",done:false}]
+},
+allstar:{
+fat:[{day:"Mon",workout:"HIIT 40 mins + Abs Beast",done:false},{day:"Tue",workout:"Full Body All Star - Max Weights",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"HIIT Legs Beast + Cardio 40 mins",done:false},{day:"Fri",workout:"Full Body All Star - Max Circuit",done:false}],
+muscle:[{day:"Mon",workout:"Chest + Triceps All Star - Max Bench, Dips",done:false},{day:"Tue",workout:"Back + Biceps All Star - Max Rows, Pull Ups",done:false},{day:"Wed",workout:"Legs All Star - Max Squats, Deadlifts",done:false},{day:"Thu",workout:"Shoulders + Abs All Star - Max Press",done:false},{day:"Fri",workout:"Arms + Chest All Star - Max Curls, Bench",done:false}],
+strength:[{day:"Mon",workout:"Bench Press Beast - 5x2 Max",done:false},{day:"Tue",workout:"Deadlift Beast - 5x2 Max",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"Squat Beast - 5x2 Max",done:false},{day:"Fri",workout:"Overhead Press Beast - 5x2 Max",done:false}],
+active:[{day:"Mon",workout:"Run + Stretch - 50 mins",done:false},{day:"Tue",workout:"Full Body All Star - Weights",done:false},{day:"Wed",workout:"Rest",done:false},{day:"Thu",workout:"Cardio All Star - 50 mins",done:false},{day:"Fri",workout:"Full Body All Star - Circuit",done:false}]
+}
+};
+let plan=JSON.parse(JSON.stringify(workouts[level][goal]));
+if(equip!=='gym'&&equip!=='none'){
+plan.forEach(p=>{if(p.workout!=='Rest') p.workout=p.workout+' with '+eqText});
+}
+if(equip==='none'){
+plan.forEach(p=>{
+if(p.workout.includes('Bench')) p.workout=p.workout.replace('Bench Press','Push Ups').replace('Bench','Push Ups');
+if(p.workout.includes('Deadlift')) p.workout=p.workout.replace('Deadlift','Single Leg Squats');
+if(p.workout.includes('Pull Ups')) p.workout=p.workout.replace('Pull Ups','Towel Rows');
+if(p.workout.includes('Squat')) p.workout=p.workout.replace('Squat','Bodyweight Squats');
+});
+}
+return plan;
+}
+function backToStart(){
+document.getElementById('startScreen').classList.remove('hidden');
+document.getElementById('mainApp').classList.add('hidden');
+document.getElementById('bottomBar').classList.add('hidden');
+}
+function getKcal(food,grams){
+let per100=caloriesData[food.toLowerCase().trim()]||100;
+return Math.round(per100*grams/100);
+}
+function renderPlan(){
+let div=document.getElementById('foodPlan');
+let total=0;
+div.innerHTML='';
+currentPlan.forEach((m,i)=>{
+let kcal=getKcal(m.food,m.grams);
+total+=kcal;
+div.innerHTML+=`<div class="meal"><b>${m.meal}:</b><br><input id="food${i}" value="${m.food}"> <input id="grams${i}" type="number" value="${m.grams}"> <span style="font-weight:bold">${kcal} kcal</span> <button onclick="updateMeal(${i})" style="width:auto;padding:8px 12px;font-size:14px">Save</button></div>`;
+});
+document.getElementById('planTotal').innerText=total+' kcal total';
+}
+function updateMeal(i){
+currentPlan[i].food=document.getElementById('food'+i).value;
+currentPlan[i].grams=parseFloat(document.getElementById('grams'+i).value)||0;
+renderPlan();
+}
+function renderFitness(){
+let div=document.getElementById('fitnessPlan');
+let doneCount=0;
+div.innerHTML='';
+currentFitness.forEach((f,i)=>{
+if(f.done) doneCount++;
+div.innerHTML+=`<div class="meal ${f.done?'done':''}"><input type="checkbox" ${f.done?'checked':''} onclick="toggleDone(${i})" style="width:20px;height:20px;vertical-align:middle"> <b>${f.day}:</b> <input id="work${i}" value="${f.workout}"> <button onclick="updateWorkout(${i})" style="width:auto;padding:8px 12px;font-size:14px">Save</button></div>`;
+});
+document.getElementById('fitnessTotal').innerText=doneCount+' / '+currentFitness.length+' done';
+}
+function toggleDone(i){currentFitness[i].done=!currentFitness[i].done;renderFitness()}
+function updateWorkout(i){currentFitness[i].workout=document.getElementById('work'+i).value;renderFitness()}
+function addFood(){
+let food=document.getElementById('food').value.toLowerCase().trim();
+let grams=parseFloat(document.getElementById('grams').value);
+if(!food||!grams){alert('Enter food and grams');return}
+let per100=caloriesData[food]||100;
+let kcal=Math.round(per100*grams/100);
+items.push({food,grams,kcal});
+document.getElementById('food').value='';
+document.getElementById('grams').value='';
+render();
+}
+function removeItem(i){items.splice(i,1);render()}
+function render(){
+let list=document.getElementById('list');
+let total=0;
+list.innerHTML='';
+items.forEach((item,i)=>{
+total+=item.kcal;
+list.innerHTML+=`<div class="item"><span><b>${item.food}</b> - ${item.grams}g = ${item.kcal} kcal</span><button class="remove" onclick="removeItem(${i})">X</button></div>`;
+});
+document.getElementById('total').innerText=total+' kcal';
+}
+</script>
+</body>
+</html>
